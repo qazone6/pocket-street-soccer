@@ -19,7 +19,8 @@ function placePlayer(player, x, y) {
   player.y = y;
   if ('vx' in player) player.vx = 0;
   if ('vy' in player) player.vy = 0;
-  player.hasBall = false;
+  // hasBall is a live getter on the match's players (ball.owner === player),
+  // so never assign it here.
 }
 
 function placeBall(match, x, y, owner) {
@@ -36,13 +37,12 @@ function placeBall(match, x, y, owner) {
 function giveBall(match, player) {
   const state = match.state;
   placeBall(match, player.x, player.y, player);
-  player.hasBall = true;
   const players = state.players || [];
   for (const p of players) {
-    if (p !== player) p.hasBall = false;
     // The renderer marks the controlled player with p.controlled.
     p.controlled = p === player;
   }
+  state.controlled = player;
   if (typeof state.controlled === 'number') {
     const index = players.indexOf(player);
     if (index >= 0) state.controlled = index;
