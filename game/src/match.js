@@ -20,8 +20,16 @@ const TEAM_NAMES = [
 
 const PITCH_W = PITCH.width;
 const PITCH_H = PITCH.height;
-const CX = PITCH_W / 2;
-const CY = PITCH_H / 2;
+// The playfield is the pitch the renderer draws: inset by the margins, with
+// the goal lines at the inset ends (the goals sit outside those lines).
+const MARGIN_X = PITCH.marginX ?? 44;
+const MARGIN_Y = PITCH.marginY ?? 40;
+const MIN_X = MARGIN_X;
+const MAX_X = PITCH_W - MARGIN_X;
+const MIN_Y = MARGIN_Y;
+const MAX_Y = PITCH_H - MARGIN_Y;
+const CX = (MIN_X + MAX_X) / 2;
+const CY = (MIN_Y + MAX_Y) / 2;
 
 const PLAYER_RADIUS = PLAYER.radius ?? 14;
 const PLAYER_SPEED = PLAYER.speed ?? 220;
@@ -128,8 +136,8 @@ export function createMatch(random) {
           dirY: 0,
           stamina: STAMINA_MAX,
           controlled: false,
-          homeX: fx * PITCH_W,
-          homeY: f.fy * PITCH_H,
+          homeX: MIN_X + fx * (MAX_X - MIN_X),
+          homeY: MIN_Y + f.fy * (MAX_Y - MIN_Y),
           pressT: 0,
         };
         Object.defineProperty(p, 'hasBall', {
@@ -147,15 +155,15 @@ export function createMatch(random) {
 
   function clampPlayer(p) {
     const r = PLAYER_RADIUS;
-    let minX = r;
-    let maxX = PITCH_W - r;
+    let minX = MIN_X + r;
+    let maxX = MAX_X - r;
     // Only the keeper may step into the goal area behind the goal line.
     if (p.role === 'GK') {
-      if (p.team === 0) minX = r - GOAL_DEPTH;
-      else maxX = PITCH_W - r + GOAL_DEPTH;
+      if (p.team === 0) minX = MIN_X - GOAL_DEPTH + r;
+      else maxX = MAX_X + GOAL_DEPTH - r;
     }
     p.x = clamp(p.x, minX, maxX);
-    p.y = clamp(p.y, r, PITCH_H - r);
+    p.y = clamp(p.y, MIN_Y + r, MAX_Y - r);
   }
 
   function placePlayers() {
@@ -224,7 +232,7 @@ export function createMatch(random) {
     const me = state.controlled;
     if (!me) return;
     const ball = state.ball;
-    const ownGoalX = me.team === 0 ? 0 : PITCH_W;
+    const ownGoalX = me.team === 0 ? MIN_X : MAX_X;
     // The keeper only takes control when the ball is close to our own goal.
     const nearOwnGoal = Math.abs(ball.x - ownGoalX) < 150;
     let best = null;
@@ -300,7 +308,7 @@ export function createMatch(random) {
   function doShoot(p, aim) {
     const ball = state.ball;
     const attackDir = p.team === 0 ? 1 : -1;
-    const goalX = attackDir > 0 ? PITCH_W + GOAL_DEPTH * 0.5 : -GOAL_DEPTH * 0.5;
+    const goalX = attackDir > 0 ? MAX_X + GOAL_DEPTH * 0.5 : MIN_X - GOAL_DEPTH * 0.5;
     let targetY = CY;
     if (aim && typeof aim.y === 'number') {
       // Bias the shot toward the aim point, kept inside the mouth.
@@ -389,7 +397,7 @@ export function createMatch(random) {
 
   function updateGoalkeeper(p) {
     const ball = state.ball;
-    const ownGoalX = p.team === 0 ? 0 : PITCH_W;
+    const ownGoalX = p.team === 0 ? MIN_X : MAX_X;
     const lineX = p.team === 0
       ? ownGoalX + PLAYER_RADIUS + 6
       : ownGoalX - PLAYER_RADIUS - 6;
@@ -412,8 +420,8 @@ export function createMatch(random) {
   // toward the ball so the team stays compact without ball-watching.
   function holdFormation(p) {
     const ball = state.ball;
-    const tx = clamp(p.homeX + (ball.x - p.homeX) * 0.2, PLAYER_RADIUS, PITCH_W - PLAYER_RADIUS);
-    const ty = clamp(p.homeY + (ball.y - p.homeY) * 0.2, PLAYER_RADIUS, PITCH_H - PLAYER_RADIUS);
+    const tx = clamp(p.homeX + (ball.x - p.homeX) * 0.2, MIN_X + PLAYER_RADIUS, MAX_X - PLAYER_RADIUS);
+    const ty = clamp(p.homeY + (ball.y - p.homeY) * 0.2, MIN_Y + PLAYER_RADIUS, MAX_Y - PLAYER_RADIUS);
     moveToward(p, tx, ty, PLAYER_SPEED * 0.7);
   }
 
@@ -421,7 +429,7 @@ export function createMatch(random) {
     const ball = state.ball;
     const owner = ball.owner;
     const attackDir = p.team === 0 ? 1 : -1;
-    const goalX = attackDir > 0 ? PITCH_W : 0;
+    const goalX = attackDir > 0 ? MAX_X : MIN_X;
 
     if (owner && owner.team === p.team) {
       if (owner === p) {
@@ -446,8 +454,8 @@ export function createMatch(random) {
       } else {
         // Support: drift into open space ahead of the ball.
         const ahead = ball.x + attackDir * 90;
-        const tx = clamp(ahead + (p.homeX - CX) * 0.3, PLAYER_RADIUS, PITCH_W - PLAYER_RADIUS);
-        const ty = clamp(p.homeY + (ball.y - CY) * 0.25, PLAYER_RADIUS, PITCH_H - PLAYER_RADIUS);
+        const tx = clamp(ahead + (p.homeX - CX) * 0.3, MIN_X + PLAYER_RADIUS, MAX_X - PLAYER_RADIUS);
+        const ty = clamp(p.homeY + (ball.y - CY) * 0.25, MIN_Y + PLAYER_RADIUS, MAX_Y - PLAYER_RADIUS);
         moveToward(p, tx, ty, PLAYER_SPEED * 0.7);
       }
       return;
@@ -550,7 +558,7 @@ export function createMatch(random) {
     ball.passTarget = null;
     ball.vx *= 0.25;
     ball.vy *= 0.25;
-    ball.x = clamp(ball.x, -GOAL_DEPTH, PITCH_W + GOAL_DEPTH);
+    ball.x = clamp(ball.x, MIN_X - GOAL_DEPTH, MAX_X + GOAL_DEPTH);
     return EVENT_GOAL;
   }
 
@@ -595,8 +603,8 @@ export function createMatch(random) {
       ball.y = o.y + o.dirY * (PLAYER_RADIUS + BALL_RADIUS + 2);
       ball.vx = 0;
       ball.vy = 0;
-      ball.x = clamp(ball.x, -GOAL_DEPTH, PITCH_W + GOAL_DEPTH);
-      ball.y = clamp(ball.y, BALL_RADIUS, PITCH_H - BALL_RADIUS);
+      ball.x = clamp(ball.x, MIN_X - GOAL_DEPTH, MAX_X + GOAL_DEPTH);
+      ball.y = clamp(ball.y, MIN_Y + BALL_RADIUS, MAX_Y - BALL_RADIUS);
       return 0;
     }
 
@@ -607,23 +615,23 @@ export function createMatch(random) {
     ball.y += ball.vy * dt;
 
     // Top / bottom walls: bounce.
-    if (ball.y < BALL_RADIUS) {
-      ball.y = BALL_RADIUS;
+    if (ball.y < MIN_Y + BALL_RADIUS) {
+      ball.y = MIN_Y + BALL_RADIUS;
       ball.vy = Math.abs(ball.vy);
-    } else if (ball.y > PITCH_H - BALL_RADIUS) {
-      ball.y = PITCH_H - BALL_RADIUS;
+    } else if (ball.y > MAX_Y - BALL_RADIUS) {
+      ball.y = MAX_Y - BALL_RADIUS;
       ball.vy = -Math.abs(ball.vy);
     }
 
     // End walls: through the goal mouth is a goal, otherwise bounce.
     const inMouth = Math.abs(ball.y - CY) < GOAL_MOUTH / 2 - 1;
-    if (ball.x < 0) {
+    if (ball.x < MIN_X) {
       if (inMouth) return registerGoal(1); // into the left goal: Gulls score
-      ball.x = 0;
+      ball.x = MIN_X;
       ball.vx = Math.abs(ball.vx);
-    } else if (ball.x > PITCH_W) {
+    } else if (ball.x > MAX_X) {
       if (inMouth) return registerGoal(0); // into the right goal: Foxes score
-      ball.x = PITCH_W;
+      ball.x = MAX_X;
       ball.vx = -Math.abs(ball.vx);
     }
 
@@ -639,7 +647,7 @@ export function createMatch(random) {
     ball.vy *= damp;
     ball.x += ball.vx * dt;
     ball.y += ball.vy * dt;
-    ball.x = clamp(ball.x, -GOAL_DEPTH, PITCH_W + GOAL_DEPTH);
+    ball.x = clamp(ball.x, MIN_X - GOAL_DEPTH, MAX_X + GOAL_DEPTH);
     ball.y = clamp(ball.y, CY - GOAL_MOUTH / 2, CY + GOAL_MOUTH / 2);
   }
 
