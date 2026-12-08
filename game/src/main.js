@@ -71,7 +71,7 @@ function playerOwnsBall(match, player) {
 
 // Turn a pitch-point click into shoot-or-switch intent.
 function resolveClickAim(match, click) {
-  const controlled = match.state.players && match.state.players[match.state.controlled];
+  const controlled = match.state.controlled;
   if (playerOwnsBall(match, controlled)) return { shoot: true, switchPlayer: false, aim: click };
   return { shoot: false, switchPlayer: true, aim: click };
 }
@@ -94,8 +94,8 @@ function main() {
   }
 
   function startMatch() {
-    if (typeof match.kickoff === 'function') match.kickoff();
-    else if (typeof match.reset === 'function') match.reset();
+    if (typeof match.reset === 'function') match.reset();
+    else if (typeof match.kickoff === 'function') match.kickoff();
     setScreen(SCREEN_PLAY, 'Kick-off! Ember Foxes versus the visitors.');
   }
 
@@ -133,9 +133,9 @@ function main() {
       move: input.move(),
       pass: Boolean(actions & ACTION_PASS),
       shoot: Boolean(actions & ACTION_SHOOT) || Boolean(clickAim && clickAim.shoot),
-      switch: Boolean(actions & ACTION_SWITCH) || Boolean(clickAim && clickAim.switchPlayer),
+      switchPlayer: Boolean(actions & ACTION_SWITCH) || Boolean(clickAim && clickAim.switchPlayer),
       sprint: input.sprint(),
-      aim: clickAim ? clickAim.aim : input.aim || null,
+      aim: clickAim ? clickAim.aim : null,
     };
     // Fixed-step catch-up, capped at 0.25s of simulation per frame.
     // One-shot actions (pass/shoot/switch) fire only on the first substep.
@@ -144,9 +144,11 @@ function main() {
     while (accumulator >= STEP) {
       const sub = first
         ? snapshot
-        : { move: snapshot.move, pass: false, shoot: false, switch: false, sprint: snapshot.sprint, aim: snapshot.aim };
+        : { move: snapshot.move, pass: false, shoot: false, switchPlayer: false, sprint: snapshot.sprint, aim: snapshot.aim };
       const stepEvents = match.step(sub);
-      if (stepEvents) events.push(...stepEvents);
+      if (stepEvents & EVENT_GOAL) events.push({ type: EVENT_GOAL, message: match.state.message });
+      if (stepEvents & EVENT_OVER) events.push({ type: EVENT_OVER, message: match.state.message, winner: match.state.winner });
+      if (stepEvents & EVENT_KICKOFF) events.push({ type: EVENT_KICKOFF, message: match.state.message });
       accumulator -= STEP;
       first = false;
     }
