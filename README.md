@@ -1,5 +1,9 @@
 # Pocket Street Soccer
 
+[![make.fun · best-soccer-game-20261207-1600](https://make.fun/badge/best-soccer-game-20261207-1600.svg)](https://make.fun/bounty/best-soccer-game-20261207-1600?utm_source=github&utm_medium=readme&utm_campaign=best-soccer-game-20261207-1600)
+[![rank](https://make.fun/badge/best-soccer-game-20261207-1600/qazone6/pocket-street-soccer/rank.svg)](https://make.fun/bounty/best-soccer-game-20261207-1600/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-soccer-game-20261207-1600)
+[![reward](https://make.fun/badge/best-soccer-game-20261207-1600/qazone6/pocket-street-soccer/reward.svg)](https://make.fun/bounty/best-soccer-game-20261207-1600?utm_source=github&utm_medium=readme&utm_campaign=best-soccer-game-20261207-1600)
+
 An original 2D top-down street soccer game: 4v4 on a walled pitch, no throw-ins,
 two-minute matches. Ember Foxes (orange) vs Harbor Gulls (teal).
 
