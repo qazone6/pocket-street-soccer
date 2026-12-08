@@ -627,7 +627,9 @@ export function createRenderer(canvas) {
     if (s.ball) drawBall(ctx, s.ball);
 
     drawScoreboard(ctx, s);
-    drawMessage(ctx, s);
+    // The full-time overlay already states the result: never let the
+    // message banner print over it.
+    if (screen !== SCREEN_OVER) drawMessage(ctx, s);
 
     if (screen === SCREEN_TITLE) drawTitle(ctx, now);
     else if (screen === SCREEN_PAUSED) drawPaused(ctx);
